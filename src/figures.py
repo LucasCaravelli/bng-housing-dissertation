@@ -507,10 +507,725 @@ def fig_b1_ebird():
     save(fig, "fig_b1_ebird_selection")
 
 
+def fig_p1_proposal_map():
+    """Proposal map: BNG intensity by council, with registered gain sites as red dots."""
+    red = "#e34948"                                            # reference palette red, distinct from the blue ramp
+    r = pd.read_csv(PROC / "intensity" / "intensity_lpa2025.csv")
+    lad = england_lads().merge(r[["code", "intensity", "main_sample"]], on="code", how="left")
+    pk = parks()
+    s = demand_sites()
+    bins = np.quantile(r.loc[r.main_sample, "intensity"], np.linspace(0, 1, 7))
+    cmap = ListedColormap(SEQ[:6])
+    norm = BoundaryNorm(bins, cmap.N)
+    fig, ax = plt.subplots(figsize=(6.6, 6.9))
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.95, bottom=0.07)
+    lad[lad.main_sample != True].plot(ax=ax, color=GRID, edgecolor=SURFACE, linewidth=0.3, rasterized=True)  # noqa: E712
+    lad[lad.main_sample == True].plot(ax=ax, column="intensity", cmap=cmap, norm=norm, edgecolor=SURFACE,  # noqa: E712
+                                      linewidth=0.3, rasterized=True)
+    pk.plot(ax=ax, color="#b3b2ad", edgecolor=SURFACE, linewidth=0.3, rasterized=True)
+    ax.scatter(s.easting, s.northing, s=9, color=red, edgecolor=SURFACE, linewidth=0.4, zorder=3)
+    map_axes(ax)
+    handles = [Patch(facecolor=SEQ[i], label=f"{bins[i]:.2f}-{bins[i + 1]:.2f}") for i in range(6)]
+    handles += [Patch(facecolor=GRID, label="Urban / London (excluded)"),
+                Patch(facecolor="#b3b2ad", label="National parks (excluded)"),
+                Line2D([], [], marker="o", ls="", color=red, mec=SURFACE, mew=0.6, ms=5.5,
+                       label=f"Gain site ({len(s)})")]
+    ax.legend(handles=handles, loc="center left", bbox_to_anchor=(0.0, 0.47), fontsize=7.5,
+              title="BNG intensity (sextiles)", title_fontsize=8)
+    ax.set_title("BNG intensity by planning authority, and registered biodiversity gain sites")
+    note(fig, "BNG intensity: share of developable land within 500 m of settlements whose habitat has Medium or "
+              "higher distinctiveness under the statutory biodiversity metric (Living England 2022-23); planning "
+              "authorities on 2025 boundaries. Gain sites: Natural England Biodiversity Gain Site Register, "
+              "6 November 2026 (grid-reference points).", y=0.02)
+    save(fig, "fig_p1_proposal_map")
+
+
+def fig_a1_application_rush():
+    """No rush of applications before BNG; a clear rush before the April 2025 householder fee
+    doubling (positive control). A: national year-on-year change with 95% bootstrap intervals;
+    B: extra applications per SD of BNG intensity, with 95% CIs."""
+    nat = pd.read_csv(PROC / "anticipation" / "a_national_bootstrap.csv").set_index("quarter")
+    base = nat[nat.index.to_series().between("2019 Q1", "2023 Q3") & ~nat.index.str.startswith(("2020", "2021"))]
+    mu, sd = base["yoy_%"].mean(), base["yoy_%"].std()
+    show = nat.loc["2022 Q1":"2026 Q2"]
+    es = pd.read_csv(PROC / "anticipation" / "b_intensity_event_study.csv")
+    es = pd.concat([es, pd.DataFrame({"quarter": ["2023 Q2"], "beta": [0.0], "se": [0.0]})])
+    es = es[es.quarter.between("2022 Q1", "2025 Q4")].sort_values("quarter")
+    bng = ("2024 Q1", "2024 Q2")
+    tick = lambda q: q[-2:] + ("\n" + q[:4] if q.endswith("Q1") else "")  # noqa: E731
+
+    with plt.rc_context({"font.size": 11, "axes.titlesize": 12.5, "axes.labelsize": 11,
+                         "xtick.labelsize": 10, "ytick.labelsize": 10.5}):
+        fig, axs = plt.subplots(2, 1, figsize=(10, 9.2), gridspec_kw={"height_ratios": [1.2, 1]})
+        ax = axs[0]
+        x = np.arange(len(show))
+        ax.axhspan(mu - 2 * sd, mu + 2 * sd, color=NEUTRAL, lw=0, zorder=0)
+        ax.axhline(mu, color=MUTED, lw=1, ls=(0, (4, 3)), zorder=1)
+        colours = [BLUE if q in bng else ORANGE if q == "2025 Q1" else "#c9c8c3" for q in show.index]
+        ax.bar(x, show["yoy_%"], width=0.7, color=colours, zorder=2)
+        ax.errorbar(x, show["yoy_%"], yerr=[show["yoy_%"] - show.ci95_lo, show.ci95_hi - show["yoy_%"]],
+                    fmt="none", ecolor=INK, elinewidth=1.3, capsize=3, zorder=3)
+        ax.axhline(0, color=INK2, lw=1, zorder=3)
+        idx = list(show.index)
+        i25 = idx.index("2025 Q1")
+        ax.annotate("Householder fee doubled\n1 Apr 2025: rush", xy=(i25, show.loc["2025 Q1", "ci95_hi"]),
+                    xytext=(i25, show.loc["2025 Q1", "ci95_hi"] + 6), ha="center", fontsize=10.5, color=INK,
+                    arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.8))
+        i1, i2 = idx.index(bng[0]), idx.index(bng[1])
+        ytxt = mu - 2 * sd - 3
+        for i in (i1, i2):
+            ax.plot([i, i], [show.iloc[i]["ci95_lo"] - 0.3, ytxt + 0.8], color=MUTED, lw=0.8, zorder=1)
+        ax.text((i1 + i2) / 2, ytxt, "BNG mandatory\n(12 Feb and 2 Apr 2024):\nno rush", ha="center", va="top",
+                fontsize=10.5, color=INK)
+        ax.text(len(show) - 0.5, mu - 2 * sd + 0.7, "normal range 2019-23 (mean +/- 2 SD)", ha="right",
+                fontsize=9.5, color=INK2)
+        ax.set_xticks(x)
+        ax.set_xticklabels([tick(q) for q in idx])
+        ax.set_ylabel("applications received,\n% change on a year earlier")
+        ax.set_ylim(ytxt - 9, show["ci95_hi"].max() + 13)
+        ax.set_xlim(-0.7, len(show) - 0.3)
+        ax.grid(axis="x", visible=False)
+        ax.set_title("A. Planning applications in England, year-on-year change (95% CIs)")
+
+        ax = axs[1]
+        xe = np.arange(len(es))
+        ax.axhline(0, color=INK2, lw=1)
+        for i, r in enumerate(es.itertuples()):
+            c = BLUE if r.quarter in bng else INK2
+            if r.quarter == "2023 Q2":
+                ax.plot(i, 0, "o", ms=7, mfc=SURFACE, mec=INK2, mew=1.3)
+                continue
+            ax.errorbar(i, 100 * r.beta, yerr=196 * r.se, fmt="o", ms=6.5, color=c, ecolor=c, elinewidth=1.4,
+                        capsize=3)
+        ax.set_xticks(xe)
+        ax.set_xticklabels([tick(q) for q in es.quarter])
+        ax.set_ylabel("extra applications per SD\nof BNG intensity (%)")
+        ax.grid(axis="x", visible=False)
+        ax.set_title("B. No extra rush where BNG costs more (205 councils; 95% CIs; hollow = reference)")
+        fig.tight_layout(h_pad=2.2)
+        fig.text(0.01, -0.005, "A: MHCLG PS1, applications received (all types), 306 planning authorities; error bars: 95% "
+                 "bootstrap intervals (councils resampled, 999 draws). B: LPA and quarter fixed effects, SE clustered by "
+                 "LPA. Blue: BNG deadline quarters; orange: quarter before the householder fee doubled.",
+                 fontsize=9, color=INK2, va="top", wrap=True)
+        save(fig, "fig_a1_application_rush")
+
+
+# ===========================================================================
+# England vs Wales synthetic DiD (figures for the write-up)
+# ===========================================================================
+
+def wales_panel():
+    """Dwelling grant rate matrix (Welsh donors first) and the SDID fit, as in src/sdid.py."""
+    import sdid as S
+    d, interpolated, _ = S.load()
+    q = sorted(d.Quarter.unique())
+    pre = [x for x in q if x < S.DROP_QUARTERS[0]]
+    post = [x for x in q if x >= S.POST_START]
+    m, n_co, _ = S.outcome_matrix(d, "grate", pre + post)
+    return d, interpolated, m, n_co, pre, post
+
+
+def mean_change(m, before, after):
+    """Council mean grant rate in `after` minus mean in `before`, in pp."""
+    return 100 * (m[after].mean(axis=1) - m[before].mean(axis=1))
+
+
+def fig_w1_wales_map():
+    """Where the England-Wales comparison is made, and how grant rates changed council by council:
+    A design; B change after BNG; C the same change over the placebo window (before BNG)."""
+    d, interpolated, m, n_co, pre, post = wales_panel()
+    lad = gpd.read_file(LAD_FILE, columns=["LAD25CD", "LAD25NM"])
+    lad = lad[lad.LAD25CD.str[0].isin(["E", "W"])].rename(columns={"LAD25CD": "code", "LAD25NM": "name"})
+    wales_in, eng_in = set(m.index[:n_co]), set(m.index[n_co:])
+    tab = pd.read_csv(PROC / "sdid" / "sdid_table.csv").set_index(["check", "outcome"])
+    main = tab.loc[("1 main", "dwelling grant rate [primary]")]
+    plac = tab.loc[("2 placebo in time (fake post 2021 Q1-2023 Q3)", "dwelling grant rate [primary]")]
+
+    fake_pre, fake_post = [x for x in pre if x < "2021 Q1"], [x for x in pre if x >= "2021 Q1"]
+    changes = [("B. Change after BNG", mean_change(m, pre, post),
+                "2024 Q3-26 Q1 vs 2016 Q1-23 Q3", main),
+               ("C. Placebo: change before BNG", mean_change(m, fake_pre, fake_post),
+                "2021 Q1-23 Q3 vs 2016 Q1-20 Q4", plac)]
+
+    bins = [-30, -10, -5, -2, 2, 5, 10, 30]
+    div = ["#a32a28", "#e34948", "#f4aaa7", "#ecebe7", "#9ec5f4", "#3987e5", "#184f95"]
+    cmap, norm = ListedColormap(div), BoundaryNorm(bins, len(div))
+
+    with plt.rc_context({"font.size": 10.5, "axes.titlesize": 12}):
+        fig, axs = plt.subplots(1, 3, figsize=(15, 7.4))
+        # A: design
+        ax = axs[0]
+        kind = np.select([lad.code.isin(eng_in), lad.code.isin(wales_in) & lad.code.isin(interpolated),
+                          lad.code.isin(wales_in)], ["treated", "interp", "donor"], "out")
+        lad["kind"] = kind
+        style = {"treated": dict(color=SEQ[1]), "donor": dict(color=ORANGE),
+                 "interp": dict(color=ORANGE, hatch="////"), "out": dict(color=NEUTRAL, hatch="xxx")}
+        for k, st in style.items():
+            sub = lad[lad.kind == k]
+            if len(sub):
+                sub.plot(ax=ax, facecolor=st["color"], edgecolor="white" if k != "interp" else SURFACE,
+                         linewidth=0.25, hatch=st.get("hatch"), rasterized=True)
+        map_axes(ax)
+        n_out = int((lad.kind == "out").sum())
+        ax.legend(handles=[Patch(fc=SEQ[1], ec="none", label=f"English councils, treated ({len(eng_in)})"),
+                           Patch(fc=ORANGE, ec="none", label=f"Welsh councils, donors ({n_co})"),
+                           Patch(fc=ORANGE, ec=SURFACE, hatch="////", label="  of which: gap interpolated (4)"),
+                           Patch(fc=NEUTRAL, ec=MUTED, hatch="xxx",
+                                 label=f"Excluded ({n_out}): London, missing data")],
+                  loc="upper right", fontsize=9.5, bbox_to_anchor=(1.02, 1.0))
+        ax.set_title("A. Design: England (BNG) vs Wales (no BNG)")
+
+        for ax, (title, ch, window, est) in zip(axs[1:], changes):
+            g = lad.merge(ch.rename("change"), left_on="code", right_index=True, how="left")
+            g[g.change.isna()].plot(ax=ax, facecolor=NEUTRAL, edgecolor="white", linewidth=0.25, rasterized=True)
+            g[g.change.notna()].plot(ax=ax, column="change", cmap=cmap, norm=norm, edgecolor="white",
+                                     linewidth=0.25, rasterized=True)
+            # national borders drawn on top so Wales stands out
+            lad.assign(c=lad.code.str[0]).dissolve("c").boundary.plot(ax=ax, color=INK, linewidth=0.7)
+            map_axes(ax)
+            ax.set_title(f"{title}, dwelling grant rate (pp)\n{window}", fontsize=11)
+            e, w = ch[ch.index.isin(eng_in)], ch[ch.index.isin(wales_in)]
+            did = e.mean() - w.mean()
+            assert abs(did - 100 * est.tau_did) < 1e-6, (did, est.tau_did)   # equals the plain DiD in sdid_table
+            se_did = np.sqrt(e.var() / len(e) + w.var() / len(w))
+            txt = (f"Mean change (SE)\n"
+                   f"England  {e.mean():+.1f} ({e.std() / np.sqrt(len(e)):.1f})\n"
+                   f"Wales    {w.mean():+.1f} ({w.std() / np.sqrt(len(w)):.1f})\n"
+                   f"Plain DiD  {did:+.1f} ({se_did:.1f})\n"
+                   f"SDID  {100 * est.tau:+.1f} ({100 * est.se:.1f})")
+            ax.text(0.98, 0.98, txt, transform=ax.transAxes, ha="right", va="top", fontsize=9.5,
+                    family="DejaVu Sans Mono", color=INK,
+                    bbox=dict(boxstyle="round,pad=0.4", fc=SURFACE, ec=GRID))
+        handles = [Patch(fc=c, ec="none", label=f"{lo:+d} to {hi:+d}".replace("-30 to", "below").replace("to +30", "and above"))
+                   for c, lo, hi in zip(div, bins[:-1], bins[1:])]
+        handles[0].set_label("below -10")
+        handles[-1].set_label("above +10")
+        fig.legend(handles=handles, loc="lower center", ncol=7, fontsize=9.5, bbox_to_anchor=(0.66, 0.02),
+                   title="change in dwelling grant rate (percentage points)", title_fontsize=9.5)
+        fig.tight_layout(rect=(0, 0.08, 1, 1))
+        fig.text(0.01, 0.0, "Councils only (London boroughs and national parks excluded); grant rate = dwelling "
+                 "applications granted / decided, quarterly. SE of mean changes across councils; SDID SE: jackknife over "
+                 "councils. Wales had already diverged from England before BNG (panel C), so the post-BNG comparison "
+                 "(panel B) is not informative about BNG.", fontsize=9, color=INK2, va="top", wrap=True)
+        save(fig, "fig_w1_wales_map")
+
+
+def jackknife_gap(Y, n_co, T0, omega, lam):
+    """Quarterly SDID gap (England minus synthetic Wales, net of the lambda-weighted pre-period gap),
+    and its jackknife SE: leave one council out, weights fixed (Algorithm 3, quarter by quarter)."""
+    def gap(Yk, n_c, om):
+        g = Yk[n_c:].mean(0) - om @ Yk[:n_c]
+        return g - lam @ g[:T0]
+    full = gap(Y, n_co, omega)
+    reps = []
+    for i in range(Y.shape[0]):
+        keep = np.arange(Y.shape[0]) != i
+        om = omega[keep[:n_co]]
+        reps.append(gap(Y[keep], n_co - (i < n_co), om / om.sum()))
+    reps = np.array(reps)
+    n = len(reps)
+    return full, np.sqrt((n - 1) / n * ((reps - reps.mean(0)) ** 2).sum(0))
+
+
+def fig_w2_wales_sdid():
+    """A: England minus synthetic Wales by quarter with 95% jackknife bands; B: SDID estimates with
+    95% CIs for every outcome, main vs placebo in time."""
+    import sdid as S
+    d, interpolated, m, n_co, pre, post = wales_panel()
+    Y, T0 = m.values, len(pre)
+    r = S.sdid(Y, n_co, T0, jackknife=True)
+    g, se_g = jackknife_gap(Y, n_co, T0, r["omega"], r["lambda"])
+    assert abs(g[T0:].mean() - r["tau"]) < 1e-10           # post mean of the gap is the SDID tau
+    tab = pd.read_csv(PROC / "sdid" / "sdid_table.csv").set_index(["check", "outcome"])
+    assert abs(tab.loc[("1 main", "dwelling grant rate [primary]"), "tau"] - r["tau"]) < 1e-9
+
+    with plt.rc_context({"font.size": 10.5, "axes.titlesize": 12, "axes.labelsize": 10.5}):
+        fig, axs = plt.subplots(1, 2, figsize=(14, 5.6), gridspec_kw={"width_ratios": [1.45, 1]})
+        ax = axs[0]
+        bng_lines(ax)
+        x = np.r_[quarter_x(pd.Series(pre)), np.nan, quarter_x(pd.Series(post))]
+        brk = lambda v: 100 * np.r_[v[:T0], np.nan, v[T0:]]  # noqa: E731
+        ax.axvspan(2021.0, 2023.75, color=ORANGE, alpha=0.07, lw=0, zorder=0)
+        ax.text(2022.37, 0.97, "placebo window", transform=ax.get_xaxis_transform(), ha="center", va="top",
+                fontsize=9.5, color=ORANGE)
+        ax.axhline(0, color=INK2, lw=0.9)
+        ax.fill_between(x, brk(g - 1.96 * se_g), brk(g + 1.96 * se_g), color=BLUE, alpha=0.18, lw=0,
+                        label="95% CI (jackknife)")
+        ax.plot(x, brk(g), color=BLUE, lw=1.6, marker="o", ms=3, label="England minus synthetic Wales")
+        tau, se = 100 * r["tau"], 100 * r["se"]
+        xp = quarter_x(pd.Series(post))
+        ax.fill_between([xp.iloc[0], xp.iloc[-1]], tau - 1.96 * se, tau + 1.96 * se, color=INK, alpha=0.08, lw=0)
+        ax.plot([xp.iloc[0], xp.iloc[-1]], [tau, tau], color=INK, lw=1.8,
+                label=f"SDID estimate {tau:+.1f} pp (SE {se:.1f})")
+        ax.set_ylabel("gap in dwelling grant rate (pp)")
+        ax.set_title("A. England minus synthetic Wales, dwelling grant rate")
+        ax.legend(loc="lower left", fontsize=9.5)
+
+        ax = axs[1]
+        outs = [("dwelling grant rate [primary]", "Dwelling grant rate (pp)"),
+                ("minor dwelling grant rate", "Minor dwelling grant rate (pp)"),
+                ("log(1+dwelling decisions)", "Dwelling decisions (%)"),
+                ("householder grant rate [placebo]", "Householder grant rate (pp)\nexempt from BNG"),
+                ("log(1+householder decisions) [placebo]", "Householder decisions (%)\nexempt from BNG")]
+        specs = [("1 main", "Main: after BNG", BLUE, -0.17),
+                 ("2 placebo in time (fake post 2021 Q1-2023 Q3)", "Placebo in time: 2021-23, before BNG", ORANGE, 0.17)]
+        yy = np.arange(len(outs))[::-1]
+        for key, lab, c, off in specs:
+            b = np.array([100 * tab.loc[(key, o), "tau"] for o, _ in outs])
+            s = np.array([100 * tab.loc[(key, o), "se"] for o, _ in outs])
+            ax.errorbar(b, yy + off, xerr=1.96 * s, fmt="o", ms=6, color=c, ecolor=c, elinewidth=1.5,
+                        capsize=3, label=lab)
+        ax.axvline(0, color=INK2, lw=0.9)
+        ax.axhline(1.5, color=GRID, lw=1)
+        ax.set_yticks(yy)
+        ax.set_yticklabels([lab for _, lab in outs])
+        ax.set_xlabel("SDID estimate with 95% CI (jackknife SE)")
+        ax.grid(axis="y", visible=False)
+        ax.set_ylim(-0.6, len(outs) + 0.1)
+        ax.legend(loc="upper left", fontsize=9.5)
+        ax.set_title("B. Estimates after BNG vs placebo in time (95% CIs)")
+        fig.tight_layout(w_pad=2.5)
+        fig.text(0.01, -0.02, "Synthetic DiD (Arkhangelsky et al. 2021), English councils outside London (treated) vs "
+                 f"{n_co} Welsh councils (donors), 2016 Q1-2026 Q1, quarters 2023 Q4-2024 Q2 dropped (grey). The gap is net "
+                 "of the time-weighted pre-period gap, so its post-period mean is the SDID estimate. Bands and bars: 95% "
+                 "intervals from the jackknife over councils, which ignore country-level shocks (two clusters). "
+                 "Reading: the main estimate is not significant, but the same comparison finds a significant 'effect' "
+                 "before BNG existed and moves the exempt householder outcomes, so Wales cannot show whether BNG had an effect.",
+                 fontsize=9, color=INK2, va="top", wrap=True)
+        save(fig, "fig_w2_wales_sdid")
+
+
+def fig_h1_honestdid():
+    """HonestDiD sensitivity of the intensity DiD (log dwelling decisions): A binned event study;
+    B 95% FLCI under smoothness Delta^SD(M); C approximate interval under relative magnitudes."""
+    H = PROC / "honestdid"
+    key = "log(1+dwelling decisions)"
+    es = pd.read_csv(H / "binned_event_study.csv").query("outcome == @key").sort_values("e")
+    sdt = pd.read_csv(H / "sd_flci.csv").query("outcome == @key")
+    rmt = pd.read_csv(H / "rm_bounds.csv").query("outcome == @key")
+    summ = pd.read_csv(H / "summary.csv").set_index("outcome").loc[key]
+    bench = summ.M_benchmark_max_pre_2nd_diff
+    with plt.rc_context({"font.size": 10.5, "axes.titlesize": 11.5, "axes.labelsize": 10.5}):
+        fig, axs = plt.subplots(1, 3, figsize=(15.5, 5.0), gridspec_kw={"width_ratios": [1.25, 1, 1]})
+        ax = axs[0]
+        ax.axvspan(-0.5, 2.5, color=GRID, alpha=0.5, lw=0, zorder=0)
+        ax.axhline(0, color=INK2, lw=0.9)
+        for r in es.itertuples():
+            if r.e == -1:
+                ax.plot(r.e, 0, "o", ms=7, mfc=SURFACE, mec=INK2, mew=1.3)
+                continue
+            c = BLUE if r.e >= 1 else MUTED if r.e == 0 else INK2
+            ax.errorbar(r.e, 100 * r.beta, yerr=196 * r.se, fmt="o", ms=6, color=c, ecolor=c, elinewidth=1.4,
+                        capsize=3)
+        ax.set_xticks(es.e)
+        ax.set_xticklabels([f"{e:+d}" if e else "0" for e in es.e])
+        ax.set_xlabel("event year (0 = 2023 Q4-2024 Q2; hollow = reference 2022 Q4-2023 Q3)")
+        ax.set_ylabel("dwelling decisions per SD of intensity (%)")
+        ax.grid(axis="x", visible=False)
+        ax.set_title("A. Event study by year (95% CIs)")
+        ax.text(1.0, 0.02, "after BNG", transform=ax.get_xaxis_transform(), ha="center", va="bottom",
+                fontsize=9.5, color=INK2)
+
+        for ax, tab, xcol, lo, hi, xlab, title, xb in [
+                (axs[1], sdt, "M", "lb", "ub", "M: how much the trend may bend (pp per year$^2$)",
+                 "B. Smoothness: trend may bend by M", 100 * bench),
+                (axs[2], rmt, "Mbar", "ci_lo_approx", "ci_hi_approx",
+                 "$\\bar{M}$: post change / largest pre change", "C. Relative magnitudes (approximate)", 1.0)]:
+            x = 100 * tab[xcol] if xcol == "M" else tab[xcol]
+            mid = (tab[lo] + tab[hi]) / 2
+            ax.axhline(0, color=INK2, lw=0.9)
+            ax.axhline(-5, color=ORANGE, lw=1, ls=(0, (4, 3)), label="5% reduction per SD")
+            ax.errorbar(x, 100 * mid, yerr=100 * (tab[hi] - tab[lo]) / 2, fmt="none", ecolor=BLUE,
+                        elinewidth=6, alpha=0.55)
+            if xcol == "M":
+                ax.plot(x, 100 * tab.estimate, "o", ms=4.5, color=BLUE)
+            else:
+                ax.plot(x, 100 * tab.naive, "o", ms=4.5, color=BLUE)
+            ax.axvline(xb, color=INK2, lw=0.9, ls=(0, (2, 2)))
+            ax.text(xb, 0.98, " benchmark" if xcol == "Mbar" else " pre-BNG\n curvature", transform=ax.get_xaxis_transform(),
+                    ha="left", va="top", fontsize=9.5, color=INK2)
+            ax.legend(loc="lower left", fontsize=9.5)
+            ax.set_xlabel(xlab)
+            ax.set_ylabel("effect after BNG (%), 95% interval")
+            ax.grid(axis="x", visible=False)
+            ax.set_title(title)
+        axs[2].sharey(axs[1])
+        fig.tight_layout(w_pad=2.5)
+        fig.text(0.01, -0.02, "Main sample, 205 councils; LPA and quarter fixed effects; SE clustered by council. Effect = "
+                 "average of event years +1 and +2 (2024 Q3-2026 Q2). B: fixed-length 95% confidence intervals (Rambachan "
+                 "and Roth 2023; Armstrong and Kolesar 2018); M = 0 extrapolates a linear pre-trend. C: identified set "
+                 "widened by 1.96 SE, treating the largest pre-period change as known (approximate). Every interval "
+                 "includes zero; a 5% reduction is excluded only if trends are assumed almost exactly linear.",
+                 fontsize=9, color=INK2, va="top", wrap=True)
+        save(fig, "fig_h1_honestdid")
+
+
+# ===========================================================================
+# Paper style (Rampling et al. 2024, Conservation Biology): used for figures from 1 Dec 2026 on
+# ===========================================================================
+
+SET1 = {"red": "#E41A1C", "blue": "#377EB8", "green": "#4DAF4A", "purple": "#984EA3",
+        "orange": "#FF7F00", "brown": "#A65628", "pink": "#F781BF", "grey": "#999999"}
+DARKBLUE, LIGHTBLUE = "#2E75B6", "#DEEBF7"
+PAPER = {"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+         "font.size": 11, "axes.labelsize": 12, "axes.labelweight": "bold", "axes.titlesize": 12,
+         "xtick.labelsize": 11, "ytick.labelsize": 11, "axes.edgecolor": "black", "axes.linewidth": 0.9,
+         "axes.labelcolor": "black", "xtick.color": "black", "ytick.color": "black",
+         "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#E5E5E5",
+         "grid.linewidth": 0.8, "figure.facecolor": "white", "axes.facecolor": "white",
+         "savefig.facecolor": "white", "legend.frameon": False, "legend.title_fontsize": 11}
+
+
+def panel_label(ax, s):
+    ax.text(-0.12, 1.04, s, transform=ax.transAxes, fontsize=13, fontweight="bold", va="bottom", ha="left")
+
+
+def fig_m1_supply_mechanisms():
+    """(a) Triple-difference event study, minor vs major dwelling decisions, per SD of intensity;
+    (b) separate DiDs by application type and outcome, 95% CIs."""
+    M = PROC / "supply_mechanisms"
+    es = pd.read_csv(M / "event_studies.csv").query("test == 'A decisions: minor vs major (DDD)'")
+    sep = pd.read_csv(M / "separate_dids.csv")
+    with plt.rc_context(PAPER):
+        fig, axs = plt.subplots(1, 2, figsize=(13, 5.2), gridspec_kw={"width_ratios": [1.15, 1]})
+        ax = axs[0]
+        ax.axhline(0, color="black", lw=0.9)
+        ax.axvline(-0.5, color="#BBBBBB", lw=0.9, ls=(0, (3, 3)))
+        for r in es.itertuples():
+            post = r.e >= 1
+            c = SET1["red"] if post else SET1["blue"]
+            if r.e == -1:
+                ax.plot(r.e, 0, "o", ms=8, mfc="white", mec="black", mew=1)
+                continue
+            ax.errorbar(r.e, 100 * r.beta, yerr=196 * r.se, fmt="o", ms=8, color=c, mec="black", mew=0.6,
+                        ecolor=c, elinewidth=1.5, capsize=3)
+        ax.set_xticks(es.e)
+        ax.set_xlabel("Event year (reference = 2022 Q4 to 2023 Q3)")
+        ax.set_ylabel("Minor minus major decisions (%)")
+        ax.grid(axis="x", visible=False)
+        panel_label(ax, "(a)")
+        ax.legend(handles=[Line2D([], [], marker="o", ls="", color=SET1["blue"], mec="black", label="Before BNG"),
+                           Line2D([], [], marker="o", ls="", color=SET1["red"], mec="black", label="After BNG"),
+                           Line2D([], [], marker="o", ls="", mfc="white", mec="black", label="Reference year")],
+                  loc="upper left")
+
+        ax = axs[1]
+        rows = [("minor", "ldec", "Decisions, minor", "%"), ("major", "ldec", "Decisions, major", "%"),
+                ("minor", "ext", "Extension share, minor", "pp"), ("major", "ext", "Extension share, major", "pp"),
+                ("hh", "ext", "Extension share, householder", "pp"),
+                ("minor", "slow", "Over 26 weeks, minor", "pp"), ("major", "slow", "Over 26 weeks, major", "pp")]
+        colour = {"minor": SET1["blue"], "major": SET1["orange"], "hh": SET1["grey"]}
+        yy = np.arange(len(rows))[::-1]
+        for yi, (t, o, lab, _) in zip(yy, rows):
+            r = sep[(sep.type == t) & (sep.outcome == o)].iloc[0]
+            ax.errorbar(100 * r.beta, yi, xerr=196 * r.se, fmt="o", ms=8, color=colour[t], mec="black", mew=0.6,
+                        ecolor=colour[t], elinewidth=1.5, capsize=3)
+        ax.axvline(0, color="black", lw=0.9)
+        for yl in (4.5, 1.5):
+            ax.axhline(yl, color="#CCCCCC", lw=0.8)
+        ax.set_yticks(yy)
+        ax.set_yticklabels([f"{lab} ({u})" for _, _, lab, u in rows])
+        ax.set_xlabel("Effect per SD of BNG intensity (95% CI)")
+        ax.grid(axis="y", visible=False)
+        panel_label(ax, "(b)")
+        ax.legend(handles=[Line2D([], [], marker="o", ls="", color=colour[k], mec="black", label=l)
+                           for k, l in [("minor", "Minor dwellings"), ("major", "Major dwellings"),
+                                        ("hh", "Householder (exempt)")]],
+                  title="Application type", loc="upper left", bbox_to_anchor=(1.02, 1.0))
+        fig.tight_layout(w_pad=3)
+        save(fig, "fig_m1_supply_mechanisms")
+
+
+def fig_m2_major_delays():
+    """(a) Event study of the major-minus-householder late share per SD of intensity;
+    (b) separate DiDs of late shares by application type, 95% CIs (paper style)."""
+    M = PROC / "major_delays"
+    es = pd.read_csv(M / "event_study.csv").sort_values("e")
+    sep = pd.read_csv(M / "separate_dids.csv")
+    with plt.rc_context(PAPER):
+        fig, axs = plt.subplots(1, 2, figsize=(13, 5.0), gridspec_kw={"width_ratios": [1.15, 1]})
+        ax = axs[0]
+        ax.axhline(0, color="black", lw=0.9)
+        ax.axvline(-0.5, color="#BBBBBB", lw=0.9, ls=(0, (3, 3)))
+        for r in es.itertuples():
+            if r.e == -1:
+                ax.plot(r.e, 0, "o", ms=8, mfc="white", mec="black", mew=1)
+                continue
+            c = SET1["red"] if r.e >= 1 else SET1["blue"]
+            ax.errorbar(r.e, 100 * r.beta, yerr=196 * r.se, fmt="o", ms=8, color=c, mec="black", mew=0.6,
+                        ecolor=c, elinewidth=1.5, capsize=3)
+        ax.set_xticks(es.e)
+        ax.set_xlabel("Event year (reference = 2022 Q4 to 2023 Q3)")
+        ax.set_ylabel("Major minus householder late share (pp)")
+        ax.grid(axis="x", visible=False)
+        panel_label(ax, "(a)")
+        ax.legend(handles=[Line2D([], [], marker="o", ls="", color=SET1["blue"], mec="black", label="Before BNG"),
+                           Line2D([], [], marker="o", ls="", color=SET1["red"], mec="black", label="After BNG"),
+                           Line2D([], [], marker="o", ls="", mfc="white", mec="black", label="Reference year")],
+                  loc="lower right")
+
+        ax = axs[1]
+        rows = [("major", "late", "Late share, major"), ("minor", "late", "Late share, minor"),
+                ("hh", "late", "Late share, householder"), ("major", "pa_late", "Late on extension, major")]
+        colour = {"major": SET1["orange"], "minor": SET1["blue"], "hh": SET1["grey"]}
+        yy = np.arange(len(rows))[::-1]
+        for yi, (t, o, _) in zip(yy, rows):
+            r = sep[(sep.type == t) & (sep.outcome == o)].iloc[0]
+            ax.errorbar(100 * r.beta, yi, xerr=196 * r.se, fmt="o", ms=8, color=colour[t], mec="black", mew=0.6,
+                        ecolor=colour[t], elinewidth=1.5, capsize=3)
+        ax.axvline(0, color="black", lw=0.9)
+        ax.set_yticks(yy)
+        ax.set_yticklabels([lab for _, _, lab in rows])
+        ax.set_xlabel("Effect per SD of BNG intensity, pp (95% CI)")
+        ax.grid(axis="y", visible=False)
+        ax.set_ylim(-0.6, len(rows) - 0.4)
+        panel_label(ax, "(b)")
+        ax.legend(handles=[Line2D([], [], marker="o", ls="", color=colour[k], mec="black", label=l)
+                           for k, l in [("major", "Major dwellings"), ("minor", "Minor dwellings"),
+                                        ("hh", "Householder (exempt)")]],
+                  title="Application type", loc="upper left", bbox_to_anchor=(1.02, 1.0))
+        fig.tight_layout(w_pad=3)
+        save(fig, "fig_m2_major_delays")
+
+
+def fig_m3_dwelling_hh_ddd():
+    """(a) Event study of dwelling minus householder decisions per SD of intensity;
+    (b) triple difference and separate DiDs, decisions and grant rates, 95% CIs (paper style)."""
+    M = PROC / "dwelling_hh_ddd"
+    es = pd.read_csv(M / "event_studies.csv").query("test == 'log(1 + decisions), dwellings vs householder'").sort_values("e")
+    ddd = pd.read_csv(M / "ddd_results.csv").set_index("test")
+    sep = pd.read_csv(M / "separate_dids.csv")
+    with plt.rc_context(PAPER):
+        fig, axs = plt.subplots(1, 2, figsize=(13, 5.0), gridspec_kw={"width_ratios": [1.15, 1]})
+        ax = axs[0]
+        ax.axhline(0, color="black", lw=0.9)
+        ax.axvline(-0.5, color="#BBBBBB", lw=0.9, ls=(0, (3, 3)))
+        for r in es.itertuples():
+            if r.e == -1:
+                ax.plot(r.e, 0, "o", ms=8, mfc="white", mec="black", mew=1)
+                continue
+            c = SET1["red"] if r.e >= 1 else SET1["blue"]
+            ax.errorbar(r.e, 100 * r.beta, yerr=196 * r.se, fmt="o", ms=8, color=c, mec="black", mew=0.6,
+                        ecolor=c, elinewidth=1.5, capsize=3)
+        ax.set_xticks(es.e)
+        ax.set_xlabel("Event year (reference = 2022 Q4 to 2023 Q3)")
+        ax.set_ylabel("Dwelling minus householder decisions (%)")
+        ax.grid(axis="x", visible=False)
+        panel_label(ax, "(a)")
+        ax.legend(handles=[Line2D([], [], marker="o", ls="", color=SET1["blue"], mec="black", label="Before BNG"),
+                           Line2D([], [], marker="o", ls="", color=SET1["red"], mec="black", label="After BNG"),
+                           Line2D([], [], marker="o", ls="", mfc="white", mec="black", label="Reference year")],
+                  loc="upper left")
+
+        ax = axs[1]
+        g = lambda t, y: sep[(sep.type == t) & (sep.outcome == y)].iloc[0]  # noqa: E731
+        rows = [(ddd.loc["log(1 + decisions), dwellings vs householder"], "Decisions: dwellings minus householder", "ddd"),
+                (g("dw", "ldec"), "Decisions: dwellings", "dw"), (g("hh", "ldec"), "Decisions: householder", "hh"),
+                (ddd.loc["grant rate, dwellings vs householder"], "Grant rate: dwellings minus householder", "ddd"),
+                (g("dw", "grate"), "Grant rate: dwellings", "dw"), (g("hh", "grate"), "Grant rate: householder", "hh")]
+        colour = {"ddd": SET1["purple"], "dw": SET1["orange"], "hh": SET1["grey"]}
+        yy = np.arange(len(rows))[::-1]
+        for yi, (r, _, k) in zip(yy, rows):
+            ax.errorbar(100 * r["beta"], yi, xerr=196 * r["se"], fmt="o", ms=8, color=colour[k], mec="black",
+                        mew=0.6, ecolor=colour[k], elinewidth=1.5, capsize=3)
+        ax.axvline(0, color="black", lw=0.9)
+        ax.axhline(2.5, color="#CCCCCC", lw=0.8)
+        ax.set_yticks(yy)
+        ax.set_yticklabels([lab for _, lab, _ in rows])
+        ax.set_xlabel("Effect per SD of BNG intensity, % or pp (95% CI)")
+        ax.grid(axis="y", visible=False)
+        panel_label(ax, "(b)")
+        ax.legend(handles=[Line2D([], [], marker="o", ls="", color=colour[k], mec="black", label=l)
+                           for k, l in [("ddd", "Triple difference"), ("dw", "Dwellings (BNG-liable)"),
+                                        ("hh", "Householder (exempt)")]],
+                  title="Estimate", loc="upper left", bbox_to_anchor=(1.02, 1.0))
+        fig.tight_layout(w_pad=3)
+        save(fig, "fig_m3_dwelling_hh_ddd")
+
+
+def fig_m4_dose_response():
+    """Dwelling minus householder decisions by BNG intensity quintile (relative to the lowest),
+    after BNG and in the 2021-23 placebo window, with the linear fit; 95% CIs (paper style)."""
+    M = PROC / "dwelling_hh_ddd"
+    t = pd.read_csv(M / "dose_response.csv")
+    tests = pd.read_csv(M / "dose_response_tests.csv").iloc[0]
+    with plt.rc_context(PAPER):
+        fig, ax = plt.subplots(figsize=(8.5, 5.2))
+        ax.axhline(0, color="black", lw=0.9)
+        xs = np.linspace(t.mean_I_sd.min() - 0.1, t.mean_I_sd.max() + 0.1, 50)
+        ax.plot(xs, 100 * tests.slope_per_sd * (xs - t.mean_I_sd.iloc[0]), color=SET1["purple"], lw=1.6,
+                ls=(0, (5, 3)), zorder=1)
+        for r in t.itertuples():
+            ax.errorbar(r.mean_I_sd - 0.04, 100 * r.placebo_beta, yerr=196 * r.placebo_se, fmt="o", ms=8,
+                        mfc="white", mec=SET1["blue"], ecolor=SET1["blue"], elinewidth=1.4, capsize=3, mew=1.4)
+            ax.errorbar(r.mean_I_sd + 0.04, 100 * r.beta, yerr=196 * r.se, fmt="o", ms=9, color=SET1["red"],
+                        mec="black", mew=0.6, ecolor=SET1["red"], elinewidth=1.6, capsize=3)
+        ax.set_xticks(t.mean_I_sd)
+        ax.set_xticklabels([f"Q{q}\n({x:+.1f})" for q, x in zip(t.quintile, t.mean_I_sd)])
+        ax.set_xlabel("BNG intensity quintile (mean, SD units)")
+        ax.set_ylabel("Dwelling minus householder\ndecisions vs lowest quintile (%)")
+        ax.grid(axis="x", visible=False)
+        ax.legend(handles=[Line2D([], [], marker="o", ls="", color=SET1["red"], mec="black", label="After BNG (2024 Q3 on)"),
+                           Line2D([], [], marker="o", ls="", mfc="white", mec=SET1["blue"], mew=1.4,
+                                  label="Placebo: 2021-23, before BNG"),
+                           Line2D([], [], color=SET1["purple"], ls=(0, (5, 3)),
+                                  label=f"Linear fit: {100 * tests.slope_per_sd:+.1f}% per SD "
+                                        f"(SE {100 * tests.slope_se:.1f})")],
+                  loc="upper left", bbox_to_anchor=(1.02, 1.0))
+        fig.tight_layout()
+        save(fig, "fig_m4_dose_response")
+
+
+def fig_m5_ddd_robustness():
+    """(a) Event studies by application type: dwellings vs householder, per SD of intensity;
+    (b) HonestDiD smoothness bounds for the triple difference (paper style)."""
+    M = PROC / "dwelling_hh_ddd"
+    ev = pd.read_csv(M / "event_by_type.csv")
+    sd = pd.read_csv(M / "honest_sd.csv")
+    summ = pd.read_csv(M / "honest_summary.csv").iloc[0]
+    with plt.rc_context(PAPER):
+        fig, axs = plt.subplots(1, 2, figsize=(13, 5.0), gridspec_kw={"width_ratios": [1.2, 1]})
+        ax = axs[0]
+        ax.axhline(0, color="black", lw=0.9)
+        ax.axvspan(-0.5, 0.5, color="#EEEEEE", lw=0, zorder=0)
+        for t, c, off, lab in [("dw", SET1["orange"], -0.12, "Dwellings (BNG-liable)"),
+                               ("hh", SET1["grey"], 0.12, "Householder (exempt)")]:
+            x = ev[ev.type == t].sort_values("e")
+            ax.errorbar(x.e + off, 100 * x.beta, yerr=196 * x.se, fmt="o", ms=7.5, color=c, mec="black", mew=0.6,
+                        ecolor=c, elinewidth=1.4, capsize=2.5, label=lab)
+        ax.set_xticks(sorted(ev.e.unique()))
+        ax.set_xlabel("Event year (reference = 2022 Q4 to 2023 Q3; grey = transition)")
+        ax.set_ylabel("Decisions per SD of BNG intensity (%)")
+        ax.grid(axis="x", visible=False)
+        ax.legend(loc="lower left")
+        panel_label(ax, "(a)")
+
+        ax = axs[1]
+        ax.axhline(0, color="black", lw=0.9)
+        for thr, lab in [(-2, "2% fall"), (-5, "5% fall")]:
+            ax.axhline(thr, color=SET1["red"], lw=1, ls=(0, (4, 3)))
+            ax.text(3.05, thr - 0.4, lab, ha="right", va="top", fontsize=10, color=SET1["red"])
+        x = 100 * sd.M
+        ax.errorbar(x, 100 * (sd.lb + sd.ub) / 2, yerr=100 * (sd.ub - sd.lb) / 2, fmt="none", ecolor=DARKBLUE,
+                    elinewidth=7, alpha=0.6)
+        ax.plot(x, 100 * sd.estimate, "o", ms=6, color=DARKBLUE, mec="black", mew=0.6)
+        ax.axvline(100 * summ.M_benchmark, color="black", lw=0.9, ls=(0, (2, 2)))
+        ax.text(100 * summ.M_benchmark + 0.05, 0.97, "pre-BNG\ncurvature", transform=ax.get_xaxis_transform(),
+                va="top", fontsize=10)
+        ax.set_xlabel("M: allowed bend in the trend (pp per year$^2$)")
+        ax.set_ylabel("Effect after BNG, 95% interval (%)")
+        ax.grid(axis="x", visible=False)
+        panel_label(ax, "(b)")
+        fig.tight_layout(w_pad=3)
+        save(fig, "fig_m5_ddd_robustness")
+
+
+def fig_l1_gainsite_landcover():
+    """(a) Pre-specified land-cover outcomes 2021-2025: gain sites minus matched control discs, and the
+    250-750 m ring (placebo); (b) post-hoc transitions by registration cohort. 95% CIs (paper style)."""
+    M = PROC / "landcover"
+    r = pd.read_csv(M / "landcover_results.csv")
+    r = r[r["sample"] == "main: registered by Jun 2025"]
+    t = pd.read_csv(M / "posthoc_transitions_ci.csv")
+    labels = {"O1_any_change": "Any change of type", "O2_habitat_gain": "Farmland to habitat",
+              "O3_woodland_gain": "Gain of woodland", "O4_loss": "Loss of semi-natural"}
+    with plt.rc_context(PAPER):
+        fig, axs = plt.subplots(1, 2, figsize=(13.5, 5.0), gridspec_kw={"width_ratios": [1, 1.1]})
+        ax = axs[0]
+        yy = np.arange(len(labels))[::-1]
+        for area, c, off in [("site", DARKBLUE, 0.16), ("ring 250-750 m (placebo)", "#9DC3E6", -0.16)]:
+            x = r[r.area == area].set_index("outcome").loc[list(labels)]
+            ax.errorbar(100 * x["diff"], yy + off, xerr=100 * (x.ci95_hi - x["diff"]), fmt="o", ms=8, color=c,
+                        mec="black", mew=0.6, ecolor=c, elinewidth=1.6, capsize=3,
+                        label="Gain site" if area == "site" else "Ring 250-750 m (placebo)")
+        ax.axvline(0, color="black", lw=0.9)
+        ax.set_yticks(yy)
+        ax.set_yticklabels(list(labels.values()))
+        ax.set_xlabel("Site minus controls (% of area, 95% CI)")
+        ax.grid(axis="y", visible=False)
+        ax.legend(loc="lower right")
+        panel_label(ax, "(a)")
+
+        ax = axs[1]
+        names = ["arable to improved grassland", "improved grassland to neutral grassland",
+                 "improved grassland to arable", "any to woodland", "arable or grassland to built"]
+        short = ["Arable to grassland", "Improved to neutral grassland", "Grassland to arable", "To woodland",
+                 "To built land"]
+        yy = np.arange(len(names))[::-1]
+        for grp, c, off, lab in [("2024", DARKBLUE, 0.16, "Registered 2024"),
+                                 ("2025 H1", "#9DC3E6", -0.16, "Registered Jan-Jun 2025")]:
+            x = t[t["sample"] == grp].set_index("transition").loc[names]
+            ax.errorbar(100 * x["diff"], yy + off, xerr=196 * x.se, fmt="o", ms=8, color=c, mec="black", mew=0.6,
+                        ecolor=c, elinewidth=1.6, capsize=3, label=lab)
+        ax.axvline(0, color="black", lw=0.9)
+        ax.set_yticks(yy)
+        ax.set_yticklabels(short)
+        ax.set_xlabel("Site minus controls (% of area, 95% CI)")
+        ax.grid(axis="y", visible=False)
+        ax.legend(loc="lower right")
+        panel_label(ax, "(b)")
+        fig.tight_layout(w_pad=3)
+        save(fig, "fig_l1_gainsite_landcover")
+
+
+def fig_n1_newbuild_premium():
+    """(a) Event study of the new-build premium per SD of BNG intensity; (b) pooled estimates and checks.
+    95% CIs (paper style)."""
+    M = PROC / "newbuild_ddd"
+    es = pd.read_csv(M / "event_study.csv").sort_values("e")
+    t = pd.read_csv(M / "results.csv").set_index("check")
+    with plt.rc_context(PAPER):
+        fig, axs = plt.subplots(1, 2, figsize=(13, 5.0), gridspec_kw={"width_ratios": [1, 1.1]})
+        ax = axs[0]
+        ax.axhline(0, color="black", lw=0.9)
+        ax.axvline(-0.5, color="#BBBBBB", lw=0.9, ls=(0, (3, 3)))
+        for r in es.itertuples():
+            if r.e == -1:
+                ax.plot(r.e, 0, "o", ms=8, mfc="white", mec="black", mew=1)
+                continue
+            c = SET1["red"] if r.e >= 1 else SET1["blue"]
+            ax.errorbar(r.e, 100 * r.beta, yerr=196 * r.se, fmt="o", ms=8, color=c, mec="black", mew=0.6,
+                        ecolor=c, elinewidth=1.5, capsize=3)
+        ax.set_xticks(es.e)
+        ax.set_xlabel("Event year (reference = 2022 Q4 to 2023 Q3)")
+        ax.set_ylabel("New-build premium per SD of intensity (%)")
+        ax.grid(axis="x", visible=False)
+        ax.legend(handles=[Line2D([], [], marker="o", ls="", color=SET1["blue"], mec="black", label="Before BNG"),
+                           Line2D([], [], marker="o", ls="", color=SET1["red"], mec="black", label="After BNG"),
+                           Line2D([], [], marker="o", ls="", mfc="white", mec="black", label="Reference year")],
+                  loc="lower right")
+        panel_label(ax, "(a)")
+
+        ax = axs[1]
+        post = es[es.e == 1].iloc[0]
+        rows = [("Pooled: post vs all pre-BNG years", t.loc["main (end 2025 Q2)"], SET1["purple"]),
+                ("Pooled, sample ending 2024 Q4", t.loc["end 2024 Q4"], SET1["purple"]),
+                ("Pooled, without nutrient-neutrality councils", t.loc["drop nutrient-neutrality councils"], SET1["purple"]),
+                ("Post vs reference year (event year +1)", {"beta": post.beta, "se": post.se}, SET1["red"]),
+                ("Placebo: 2021-23, before BNG", t.loc["placebo 2021-23 (pre-BNG sales)"], SET1["grey"])]
+        yy = np.arange(len(rows))[::-1]
+        for yi, (_, r, c) in zip(yy, rows):
+            ax.errorbar(100 * r["beta"], yi, xerr=196 * r["se"], fmt="o", ms=8, color=c, mec="black", mew=0.6,
+                        ecolor=c, elinewidth=1.5, capsize=3)
+        ax.axvline(0, color="black", lw=0.9)
+        ax.set_yticks(yy)
+        ax.set_yticklabels([lab for lab, _, _ in rows])
+        ax.set_xlabel("New-build premium per SD of intensity, % (95% CI)")
+        ax.grid(axis="y", visible=False)
+        panel_label(ax, "(b)")
+        fig.tight_layout(w_pad=3)
+        save(fig, "fig_n1_newbuild_premium")
+
+
 def main():
     for f in [fig_s1_intensity_map, fig_s2_intensity_method, fig_s3_planning_event_study, fig_s4_robustness,
               fig_s5_grant_rates, fig_s6_wales_sdid, fig_d1_sites_map, fig_d2_ring_design,
-              fig_d3_stacked_event_study, fig_d4_estimates, fig_d5_cs_event_study, fig_b1_ebird]:
+              fig_d3_stacked_event_study, fig_d4_estimates, fig_d5_cs_event_study, fig_b1_ebird,
+              fig_p1_proposal_map, fig_a1_application_rush, fig_w1_wales_map, fig_w2_wales_sdid,
+              fig_h1_honestdid, fig_m1_supply_mechanisms,
+              fig_m2_major_delays, fig_m3_dwelling_hh_ddd,
+              fig_m4_dose_response, fig_m5_ddd_robustness,
+              fig_l1_gainsite_landcover, fig_n1_newbuild_premium]:
         f()
 
 

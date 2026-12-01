@@ -1,0 +1,32 @@
+\begin{table}[htbp]
+\centering
+\begin{threeparttable}
+\caption{Supply mechanisms: small sites, dose-response and decision times}
+\label{tab:supply_mech}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l c c c c}
+\toprule
+ & (1) & (2) & (3) & (4) \\
+ & Minor $-$ major & Dose slope & Extensions & Late, major \\
+\midrule
+Effect per SD of intensity & $4.6^{**}$ & $2.5$ & $0.5$ & $1.4^{*}$ \\
+ & $(2.3)$ & $(1.7)$ & $(1.0)$ & $(0.7)$ \\
+95\% CI & $[0.1,\ 9.1]$ & $[-0.8,\ 5.9]$ & $[-1.4,\ 2.4]$ & $[-0.0,\ 2.8]$ \\
+\addlinespace
+Pre-trend test, $p$ & $0.49$ & -- & $0.02$ & $0.000$ \\
+Placebo 2021--23 & $1.4$ & $0.7$ & $-0.2$ & $0.5$ \\
+ & $(1.7)$ & $(1.4)$ & $(0.7)$ & $(0.8)$ \\
+Without NN councils & $6.1^{**}$ & -- & $-0.7$ & $1.1$ \\
+ & $(2.5)$ & & $(0.9)$ & $(0.8)$ \\
+\addlinespace
+Holm-adjusted $p$ & $0.09$ & -- & $0.61$ & -- \\
+Observations & 17,630 & 17,630 & 17,574 & 16,832 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item \textit{Notes:} Triple differences with council $\times$ quarter, council $\times$ type and type $\times$ quarter fixed effects; 205 councils; standard errors clustered by council. (1) $\log(1+\text{decisions})$, minor vs major dwellings ($\times 100$). (2) Slope of the dwelling-minus-householder effect across intensity quintiles (GLS through the lowest quintile; placebo = same on 2021--23). (3) Share of minor-dwelling decisions made under an extension of time, minus householder (pp). (4) Share of major-dwelling decisions not made in time (13 weeks or the agreed extension), minus householder (pp); a confirmatory test of an exploratory result. Holm correction across the two main tests, (1) and (3).
+\item $^{*}$ $p<0.10$, $^{**}$ $p<0.05$, $^{***}$ $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

@@ -1,0 +1,37 @@
+\begin{table}[htbp]
+\centering
+\begin{threeparttable}
+\caption{Planning applications before mandatory BNG}
+\label{tab:anticipation}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l l c c c c}
+\toprule
+ & & \multicolumn{2}{c}{(1) England, year on year} & \multicolumn{2}{c}{(2) Per SD of intensity} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6}
+Quarter & Event & Change (\%) & $z$ & Coef. (\%) & 95\% CI \\
+\midrule
+2023 Q4 & Planning fee rise & $-9.13$ & $0.19$ & $-0.35$ & $[-2.24,\ 1.53]$ \\
+ & & $(0.7)$ & & $(0.96)$ & \\
+2024 Q1 & BNG, major sites & $-10.86$ & $-0.18$ & $0.31$ & $[-1.67,\ 2.28]$ \\
+ & & $(0.7)$ & & $(1.01)$ & \\
+2024 Q2 & BNG, small sites & $-8.86$ & $0.25$ & $0.23$ & $[-1.91,\ 2.38]$ \\
+ & & $(0.7)$ & & $(1.09)$ & \\
+2024 Q3 & First quarter after BNG & $-7.03$ & $0.64$ & $1.02$ & $[-1.26,\ 3.30]$ \\
+ & & $(0.8)$ & & $(1.16)$ & \\
+2025 Q1 & Householder fee doubled & $3.49$ & $2.91^{***}$ & $-0.09$ & $[-2.50,\ 2.31]$ \\
+ & & $(0.9)$ & & $(1.23)$ & \\
+\midrule
+\multicolumn{2}{l}{Normal range, 2019--23} & \multicolumn{2}{c}{$-10.0$\% (SD $4.6$)} & & \\
+\multicolumn{2}{l}{Council and quarter FE} & \multicolumn{2}{c}{--} & \multicolumn{2}{c}{Yes} \\
+\multicolumn{2}{l}{Councils} & \multicolumn{2}{c}{306} & \multicolumn{2}{c}{205} \\
+\multicolumn{2}{l}{Observations} & \multicolumn{2}{c}{--} & \multicolumn{2}{c}{9,429} \\
+\multicolumn{2}{l}{$R^2$ (within)} & \multicolumn{2}{c}{--} & \multicolumn{2}{c}{$0.959$ ($0.004$)} \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item \textit{Notes:} Events: planning fee rise 6 Dec 2023; BNG mandatory for major sites 12 Feb 2024 and small sites 2 Apr 2024; householder fee doubled 1 Apr 2025. Column (1): MHCLG PS1 applications received (all types), England; bootstrap standard errors in parentheses (306 planning authorities resampled, 999 draws). $z$ = deviation from the 2019--23 mean year-on-year change (excluding 2020--21) in units of its standard deviation; stars refer to $|z|$. Column (2): event study of $\log(1+\text{applications received})$ on BNG intensity (standardised across councils) $\times$ quarter, reference quarter 2023 Q2, 205 councils in the main sample; coefficients $\times 100$; standard errors clustered by council in parentheses. A rush caused by BNG would show as positive coefficients in 2023 Q4--2024 Q2.
+\item $^{*}$ $p<0.10$, $^{**}$ $p<0.05$, $^{***}$ $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

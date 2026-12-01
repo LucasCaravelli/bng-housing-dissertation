@@ -1,0 +1,34 @@
+\begin{table}[htbp]
+\centering
+\begin{threeparttable}
+\caption{BNG intensity and planning decisions: dwellings versus householder applications}
+\label{tab:supply_ddd}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l c c c c c}
+\toprule
+ & \multicolumn{2}{c}{Separate DiD} & \multicolumn{3}{c}{Triple difference} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-6}
+ & (1) & (2) & (3) & (4) & (5) \\
+ & Dwellings & Householder & Dw.\ $-$ hh. & To 2024 Q4 & Grant rate \\
+\midrule
+Effect per SD of intensity & $3.6^{**}$ & $1.0$ & $2.6$ & $2.2$ & $0.2$ \\
+ & $(1.7)$ & $(0.7)$ & $(1.7)$ & $(1.7)$ & $(0.5)$ \\
+95\% CI & $[0.2,\ 7.0]$ & $[-0.4,\ 2.5]$ & $[-0.8,\ 5.9]$ & $[-1.1,\ 5.6]$ & $[-0.7,\ 1.1]$ \\
+\addlinespace
+Pre-trend test, $p$ & -- & -- & $0.57$ & -- & $0.13$ \\
+Placebo 2021--23 & -- & -- & $1.1$ & -- & $-0.7^{**}$ \\
+ & & & $(1.3)$ & & $(0.4)$ \\
+Without NN councils & -- & -- & $2.2$ & -- & $-0.2$ \\
+ & & & $(1.9)$ & & $(0.6)$ \\
+\addlinespace
+Council $\times$ quarter FE & No & No & Yes & Yes & Yes \\
+Observations & 8,815 & 8,815 & 17,630 & 15,170 & 17,588 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item \textit{Notes:} 205 councils (main sample), quarterly 2015 Q1--2026 Q2; 2023 Q4--2024 Q2 dropped as transition; post from 2024 Q3. Intensity standardised across councils. Columns (1)--(4): $\log(1+\text{decisions})$, effects $\times 100$ ($\approx$\%); column (5): grant rate in percentage points, weighted by decisions. Columns (1)--(2) include council and quarter fixed effects; (3)--(5) stack dwelling and householder rows with council $\times$ quarter, council $\times$ type and type $\times$ quarter fixed effects. (4) ends the sample in 2024 Q4, before the December 2024 NPPF and the April 2025 householder fee rise. Pre-trend: joint test of event-year coefficients before BNG. Placebo: fake post period 2021 Q1--2023 Q3 on pre-BNG quarters. NN: nutrient-neutrality councils. Standard errors clustered by council in parentheses.
+\item $^{*}$ $p<0.10$, $^{**}$ $p<0.05$, $^{***}$ $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
