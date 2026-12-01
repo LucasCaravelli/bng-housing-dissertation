@@ -1,8 +1,9 @@
 # BNG and the housing market: tests run, models and results
 
-*Rebuild report, 27 November 2026. Pipeline in `Dissertation/Pipeline/` (not yet committed).
-Figures: `output/figures/` (PNG and PDF). Tables: generated from the saved results by
-`src/report_tables.py` (`output/tables/tables.md`), reproduced here. Per-design notes with the
+*Rebuild report, 27 November 2026; designs added 30 November-1 December 2026 are in
+**section 10**. Figures: `output/figures/` (PNG and PDF). Tables: generated from the saved results by
+`src/report_tables.py` (markdown, reproduced here) and, for the write-up, `src/report_latex.py` and
+`src/latex_tables.py` (LaTeX, `output/tables/*.tex`). Per-design notes with the
 pre-specifications (Part A) and full results (Part B) are in `notes/`.*
 
 ---
@@ -392,6 +393,10 @@ Descriptive only; well-surveyed sites only.
    off-site) by matching register allocations (3,437 rows, all with planning references) to
    planning data; applications by type; the land-value test (P5).
 
+*Status, 1 December 2026 (section 10):* *s* is measured (10.4); applications by type are tested
+(minor vs major, 10.1); the grant rate is now treated as not identified in the preferred design
+(its placebo fails), which makes decision 1 less pressing. The land-value test (P5) is still open.
+
 ## 9. Reproducing everything
 
 From `Dissertation/Pipeline/`, with `~/miniforge3/envs/bng-diss/bin/python`:
@@ -422,10 +427,101 @@ python src/ebird_species.py
 python src/ebird_selection.py
 python src/report_tables.py
 python src/figures.py
+# December 2026 additions (section 10)
+python src/onsite_share.py
+python src/greenbelt_controls.py
+python src/england_sdid.py
+python src/anticipation.py
+python src/honestdid.py
+python src/supply_mechanisms.py
+python src/major_delays.py
+python src/dwelling_hh_ddd.py
+python src/dwelling_hh_ddd.py dose
+python src/dwelling_hh_ddd.py robust
+python src/gainsite_repeat.py
+python src/gainsite_mechanisms.py
+python src/gainsite_mechanisms.py bootstrap
+python src/gainsite_landcover.py          # needs the LCM 2021 and 2025 rasters in ~/Diss Data/landcover/
+python src/gainsite_landcover.py posthoc
+python src/newbuild_ddd.py
+python src/latex_tables.py
+python src/report_latex.py
+python src/figures.py
+python src/report_figures.py
 python -m pytest tests -p no:cacheprovider
 ```
 
+
+## 10. Additions, 30 November-1 December 2026
+
+Each design below was pre-specified in `notes/<design>.md` (Part A) before it was run; Part B
+records results and every deviation. All intervals are 95% unless stated.
+
+### 10.1 Supply
+
+| Design (note) | Estimate per SD of intensity | Validity | Reading |
+|---|---|---|---|
+| Green Belt controls (`greenbelt_controls.md`) | decisions +0.022 to +0.029 (from +0.036) | placebo stable | part of the positive baseline is a Green Belt / grey-belt effect |
+| Within-England synthetic DiD, top vs bottom tercile (`england_sdid.md`) | +4.4% (SE 3.5) | **placebo +6.3% fails** | reweighting cannot remove the catch-up |
+| No application rush (`anticipation.md`) | national z = -0.2 to +0.3; intensity coefficients ~0 | positive control: Apr 2025 householder fee, z = 2.9 | no anticipation bias |
+| HonestDiD on the intensity DiD (`honestdid.md`) | linear pre-trend: +1.1% [-2.5, +4.7] | bounds | never significantly negative; a 5% fall excluded only for M <= 0.001 |
+| **Dwellings vs householder, same council and quarter** (`dwelling_hh_ddd.md`) | **+2.6% (SE 1.7) [-0.8, +5.9]** | **pre-trend p = 0.57; placebo +1.1% (p = 0.43)** | **preferred supply estimate** |
+| - ending 2024 Q4 | +2.3% (SE 1.7) | | December 2024 NPPF / April 2025 fees not driving it |
+| - HonestDiD on this event study | linear: +1.9% [-1.6, +5.5] | bounds | 5% falls excluded for M <= 0.2 pp/yr^2; 1-2% falls not excluded |
+| - dose-response by quintile | slope +2.5% (SE 1.7); top quintile +7.2% (SE 5.1) | placebo slope +0.7% | no fall where BNG costs most |
+| - grant rate | +0.2 pp (SE 0.4) | **placebo fails** | not identified |
+| Minor vs major dwellings (`supply_mechanisms.md`) | +4.6% (SE 2.3), Holm p = 0.09 | pre-trend p = 0.49 | small sites not hit harder |
+| Extension-of-time share, minor vs householder | +0.5 pp (SE 1.0) | **pre-trend fails** | not identified |
+| Late major decisions, confirmatory (`major_delays.md`) | +1.4 pp (SE 0.7), p = 0.053 | **pre-trend fails** | exploratory delay result not confirmed; any delay <= ~2 pp |
+
+The dip in 2019-21 behind the plain intensity DiD comes from dwellings (catch-up), not from a
+householder boom; the triple difference passes its pre-test because those coefficients are noisy,
+so the robust claim is "no detectable fall; large falls excluded under near-linear trends".
+
+### 10.2 Demand
+
+| Design (note) | Estimate | Validity | Reading |
+|---|---|---|---|
+| **Repeat sales, same home** (`gainsite_repeat_sales.md`) | **+0.03% (SE 0.58)**, 90% CI [-0.9, +1.0] | placebos at 1, 2, 3 years pass | preferred demand estimate (chosen after the pre-specified version failed; reported as such) |
+| - pre-specified, with ring trend | -0.7% (SE 0.6) | **placebo -1.8% (p = 0.03) fails** | linear trend term misfits the data |
+| Mechanism splits (`gainsite_mechanisms.md`) | sites >= 20 ha -0.2% (SE 0.9); woodland/heath/wetland +0.2%, wild bootstrap 90% CI [-0.5, +3.5]; within 250 m +1.4% (SE 2.1) | placebos pass | no amenity where most plausible; valued habitats (18 sites) uninformative |
+| Land cover on gain sites, LCM 2021-25 (`gainsite_landcover.md`) | farmland to habitat **+1.0 pp of site area [-0.7, +2.7]**; no woodland gain | ring placebo passes | little visible change yet; post hoc: 2024 sites arable sown to grass (+6 pp, n.s.) |
+| New-build premium by intensity (`newbuild_ddd.md`) | pooled +1.45% (SE 0.52), pre-trend fails; vs year before BNG **+0.3% [-0.6, +1.2]** | sample ends 2025 Q2 (registration lag) | consistent with grandfathering; pass-through not yet testable |
+
+### 10.3 Delivery (`onsite_share.md`)
+
+At least 1.9% of major and minor permissions decided since mid-2024 bought registered off-site
+units (so at most 98.1% relied wholly on site), with no association with intensity. Off-site
+units are bought a median **40 km** from the development (95% bootstrap CI 37-43 km; 1,355
+allocations); 49% come from beyond the buying and neighbouring authorities.
+
+### 10.4 Overall reading
+
+Every design that passes its validity checks points the same way: BNG has so far behaved like a
+small cost on development (no detectable fall in decisions, even where it costs most) with no
+visible local amenity (no price effect near gain sites, little habitat change on the ground,
+off-site gains mostly far away). This is the toy model's pure-cost case (Delta D ~ 0, Delta C ~ 0).
+The designs that fail compare councils over a decade (plain intensity DiD, within-England and
+England-Wales synthetic DiD) and are reported as results about comparison groups.
+
+### 10.5 Report outputs
+
+Figures `fig_r1_summary_forest` (all estimates), `fig_r2_study_map`, `fig_r3_timeline`,
+`fig_r4_raw_trends`, `fig_r5_repeat_sales`, `fig_r6_offsite_distance`, plus `fig_m1`-`fig_m5`,
+`fig_l1`, `fig_n1`, `fig_h1`, `fig_a1`, `fig_w1`, `fig_w2`. LaTeX tables: `tab_supply_ddd`,
+`tab_supply_bounds`, `tab_supply_mechanisms`, `tab_demand_prices`, `tab_demand_mechanisms`,
+`tab_anticipation`, `tab_wales_sdid`.
+
+### 10.6 Still open
+
+Hold-out test of major-site delays on quarters published after 2026 Q2; creation vs enhancement
+split of gain sites (needs the raw register records); public-access split (needs a rights-of-way
+layer); new-build premium for homes permitted after February 2024; land values (P5); early
+adopters as a staggered design (Rampling et al. 2024 list Cornwall, Leeds, South Oxfordshire, Vale
+of White Horse, West Oxfordshire and Tunbridge Wells; adoption dates still to collect).
+
 *References cited above (Arkhangelsky et al. 2021; Callaway and Sant'Anna 2021; Sant'Anna and
 Zhao 2020; Goodman-Bacon 2021; Roth 2024; Lakens 2017; zu Ermgassen et al. 2023; Duffus et al.
-2025; Gibbons, Mourato and Resende 2014; Johnston et al. 2021; Cengiz et al. 2019): TODO: verify every
+2025; Gibbons, Mourato and Resende 2014; Johnston et al. 2021; Cengiz et al. 2019; Rambachan and Roth 2023; Roth 2022; Armstrong and Kolesar 2018; Rampling et al.
+2024): TODO: verify every
 citation before it goes into the write-up.*
