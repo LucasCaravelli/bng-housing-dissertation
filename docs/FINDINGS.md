@@ -222,3 +222,31 @@ Reproduce these first, from raw data, with new code:
 | Tingley et al. 2025 | LEEP synthesis |
 
 Verify every citation before it goes into the write-up.
+
+---
+
+## 9. Update, 1 December 2026
+
+Status of the section 7 steps (details and numbers in `docs/REPORT.md`, section 10):
+
+1. **Supply:** rebuilt and extended. Green Belt controls added; within-England synthetic DiD tried
+   (fails its placebo); applications by type done (minor vs major: small sites not hit harder).
+   The preferred design is now dwellings vs exempt householder applications within the same
+   council and quarter: +2.6% per SD (95% CI -0.8 to +5.9%), pre-trend and placebo pass;
+   HonestDiD bounds show 5% falls are excluded only under near-linear trends. The region x quarter
+   question matters less: the grant rate is not identified in the preferred design.
+2. **Demand (a):** done on 424 sites (Callaway-Sant'Anna imprecise; TOST +/-3% passes for ring and
+   stacked designs). Added a repeat-sales design (+0.03%, SE 0.58), mechanism splits and a
+   land-cover first stage (little visible change on gain sites by 2025).
+3. **Demand (b) England-Wales prices:** not run; the planning comparison showed Wales diverging,
+   and the April 2025 stamp-duty change sits in the window. Replaced by the new-build premium by
+   intensity (no jump at BNG; grandfathered homes).
+4. **s measured:** at least 1.9% of permissions bought registered off-site units; median distance
+   development to gain site 40 km.
+5. **Selection:** descriptive only (pre-BNG price premium ~6%; deprivation; eBird farmland birds).
+6. **Later:** not started (0.2 ha bunching, P5 land values, CCOD).
+7. **Duffus data:** not obtained; creation vs enhancement is pre-specified using the register
+   instead and waits on the raw register records.
+
+New lead: Rampling et al. (2024, Conservation Biology) supplementary data name the six early-adopter
+councils, which could support a staggered early-adoption design (adoption dates still needed).
