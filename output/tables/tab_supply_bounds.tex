@@ -1,0 +1,35 @@
+\begin{table}[htbp]
+\centering
+\begin{threeparttable}
+\caption{Sensitivity to violations of parallel trends (Rambachan and Roth, 2023)}
+\label{tab:supply_bounds}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l c c}
+\toprule
+ & (1) Intensity DiD & (2) Dwellings $-$ householder \\
+\midrule
+\multicolumn{3}{l}{\textit{A. Smoothness: the trend may bend by $M$ pp per year$^2$}} \\
+$M = 0.00$ & $[-2.5,\ 4.7]$ & $[-1.6,\ 5.5]$ \\
+$M = 0.25$ & $[-7.8,\ 3.9]$ & $[-5.7,\ 6.3]$ \\
+$M = 0.50$ & $[-11.5,\ 4.1]$ & $[-9.9,\ 6.3]$ \\
+$M = 1.00$ & $[-15.6,\ 6.3]$ & $[-13.8,\ 8.4]$ \\
+$M = 2.00$ & $[-21.0,\ 11.5]$ & $[-18.6,\ 14.2]$ \\
+Pre-BNG curvature (benchmark) & $1.85$ & $2.29$ \\
+\addlinespace
+\multicolumn{3}{l}{\textit{B. Relative magnitudes: post change $\le \bar M \times$ largest pre change}} \\
+$\bar M = 0$ & $[-2.7,\ 4.3]$ & $[-2.4,\ 4.1]$ \\
+$\bar M = 0.5$ & $[-5.5,\ 7.0]$ & $[-5.3,\ 7.0]$ \\
+$\bar M = 1$ & $[-8.3,\ 9.8]$ & $[-8.2,\ 9.9]$ \\
+$\bar M = 2$ & $[-13.8,\ 15.3]$ & $[-13.9,\ 15.7]$ \\
+\addlinespace
+Estimate vs reference year & $0.8$ & $0.9$ \\
+ & $(1.8)$ & $(1.7)$ \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item \textit{Notes:} 95\% intervals for the average effect in the two years after BNG (2024 Q3--2026 Q2), per SD of intensity, $\log(1+\text{dwelling decisions})\times 100$, relative to the year before BNG (2022 Q4--2023 Q3). Panel A: fixed-length confidence intervals (Armstrong and Kolesar, 2018); $M = 0$ extrapolates a linear pre-trend. Panel B: identified set widened by 1.96 standard errors, treating the largest pre-period change as known (approximate). Column (2) is the triple difference of Table \ref{tab:supply_ddd}, with the transition year kept as its own event year.
+\item $^{*}$ $p<0.10$, $^{**}$ $p<0.05$, $^{***}$ $p<0.01$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

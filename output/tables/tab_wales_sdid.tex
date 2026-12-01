@@ -1,0 +1,39 @@
+\begin{table}[htbp]
+\centering
+\begin{threeparttable}
+\caption{England versus Welsh councils: synthetic difference-in-differences}
+\label{tab:wales_sdid}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l c c c c c}
+\toprule
+ & \multicolumn{3}{c}{Dwellings (BNG-liable)} & \multicolumn{2}{c}{Householder (exempt)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-6}
+ & \shortstack{(1)\\Grant\\rate} & \shortstack{(2)\\Minor\\grant rate} & \shortstack{(3)\\Decisions\\(log)} & \shortstack{(4)\\Grant\\rate} & \shortstack{(5)\\Decisions\\(log)} \\
+\midrule
+\multicolumn{6}{l}{\textit{A. Main (post 2024 Q3--2026 Q1)}} \\
+SDID $\hat\tau$ & $1.73$ & $1.39$ & $-4.85$ & $1.11$ & $-3.35^{**}$ \\
+ & $(1.32)$ & $(1.49)$ & $(3.48)$ & $(0.89)$ & $(1.58)$ \\
+Plain DiD & $6.20$ & $6.27$ & $0.84$ & $1.57$ & $-2.24$ \\
+RMSE, SDID & $3.01$ & $3.21$ & $10.08$ & $1.21$ & $6.70$ \\
+RMSE, DiD & $3.09$ & $3.30$ & $10.23$ & $1.27$ & $6.82$ \\
+Effective donors & $21.0$ & $21.0$ & $21.0$ & $21.0$ & $21.0$ \\
+Councils, W / E & 21/259 & 21/252 & 21/263 & 21/263 & 21/263 \\
+\addlinespace
+\multicolumn{6}{l}{\textit{B. Placebo: fake post 2021 Q1--2023 Q3}} \\
+SDID $\hat\tau$ & $3.92^{***}$ & $3.68^{***}$ & $0.01$ & $0.86$ & $-4.45^{***}$ \\
+ & $(1.20)$ & $(1.35)$ & $(3.57)$ & $(0.53)$ & $(1.19)$ \\
+Plain DiD & $4.30$ & $4.20$ & $6.74$ & $1.83$ & $-6.29$ \\
+\addlinespace
+\multicolumn{6}{l}{\textit{C. Dropping interpolated Welsh councils}} \\
+SDID $\hat\tau$ & $1.28$ & $1.05$ & $-2.49$ & $1.05$ & $-3.90^{**}$ \\
+ & $(1.14)$ & $(1.31)$ & $(4.14)$ & $(1.09)$ & $(1.72)$ \\
+Plain DiD & $3.84$ & $3.81$ & $0.65$ & $1.74$ & $-3.03$ \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item \textit{Notes:} Synthetic difference-in-differences (Arkhangelsky et al., 2021): English councils outside London (treated) against Welsh councils (donors), quarterly, 2016 Q1--2026 Q1, dropping 2023 Q4--2024 Q2. Grant rates in percentage points; log outcomes $\times 100$ (approximately \%). Jackknife standard errors over councils in parentheses. W / E: Welsh / English councils. Denbighshire is dropped (no data after 2024 Q1); four Welsh councils have isolated pre-period gaps filled by linear interpolation (Panel C drops them). RMSE: pre-period root mean squared gap between England and the (synthetic) Welsh comparison before 2023 Q4, after level matching. \textbf{The comparison is not valid:} for both grant rates the placebo in time (Panel B) is larger than the main estimate and significant at 1\%, the exempt householder outcomes also move, and reweighting barely improves the pre-period fit, so the insignificant main estimates cannot be read as evidence that BNG had no effect. Treatment is assigned by country, so the jackknife understates uncertainty from country-level shocks.
+\item $^{*}$ $p<0.10$, $^{**}$ $p<0.05$, $^{***}$ $p<0.01$ (normal approximation).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
